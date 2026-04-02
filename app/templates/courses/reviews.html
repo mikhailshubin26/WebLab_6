@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% from 'pagination.html' import render_pagination %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="d-flex align-items-center mb-4">
+        <h2 class="mb-0 text-uppercase font-weight-bold">
+            Все отзывы о курсе "{{ course.name }}"
+        </h2>
+        <a class="btn btn-outline-dark ms-auto" href="{{ url_for('courses.show', course_id=course.id) }}">
+            Назад к курсу
+        </a>
+    </div>
+
+    <form class="row align-items-end mb-4">
+        <div class="col-md-4">
+            <label for="order" class="form-label">Сортировка</label>
+            <select class="form-select" name="order" id="order">
+                <option value="new" {% if order == 'new' %}selected{% endif %}>Сначала новые</option>
+                <option value="positive" {% if order == 'positive' %}selected{% endif %}>Сначала положительные</option>
+                <option value="negative" {% if order == 'negative' %}selected{% endif %}>Сначала отрицательные</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-dark w-100">Применить</button>
+        </div>
+    </form>
+
+    {% if reviews %}
+        {% for review in reviews %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <strong>{{ review.user.full_name }}</strong>
+                        <span class="ms-auto">★ {{ review.rating }}</span>
+                    </div>
+                    <div class="text-muted small mb-2">
+                        {{ review.created_at.strftime('%d.%m.%Y %H:%M') }}
+                    </div>
+                    <p class="mb-0">{{ review.text }}</p>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>Отзывов пока нет.</p>
+    {% endif %}
+
+    <div class="mb-5">
+        {{ render_pagination(pagination, request.endpoint, {'order': order, 'course_id': course.id}) }}
+    </div>
+
+    <section class="review-form mb-5">
+        <h3 class="mb-3 text-uppercase font-weight-bold">Оставить отзыв</h3>
+
+        {% if current_user.is_authenticated %}
+            {% if user_review %}
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <strong>{{ user_review.user.full_name }}</strong>
+                            <span class="ms-auto">★ {{ user_review.rating }}</span>
+                        </div>
+                        <div class="text-muted small mb-2">
+                            {{ user_review.created_at.strftime('%d.%m.%Y %H:%M') }}
+                        </div>
+                        <p class="mb-0">{{ user_review.text }}</p>
+                    </div>
+                </div>
+            {% else %}
+                <form method="POST" action="{{ url_for('courses.create_review', course_id=course.id) }}">
+                    <div class="mb-3">
+                        <label for="rating" class="form-label">Оценка</label>
+                        <select class="form-select" name="rating" id="rating">
+                            <option value="5" selected>отлично</option>
+                            <option value="4">хорошо</option>
+                            <option value="3">удовлетворительно</option>
+                            <option value="2">неудовлетворительно</option>
+                            <option value="1">плохо</option>
+                            <option value="0">ужасно</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="text" class="form-label">Текст отзыва</label>
+                        <textarea class="form-control" name="text" id="text" rows="5" required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-dark">Отправить</button>
+                </form>
+            {% endif %}
+        {% else %}
+            <p>
+                Чтобы оставить отзыв, нужно
+                <a href="{{ url_for('auth.login') }}">войти в систему</a>.
+            </p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
